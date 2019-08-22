@@ -1,0 +1,103 @@
+## 1. Add read groups and sort 
+
+**First, it's needed to get the header of each RNASeq raw reads.**
+
+```
+for i in `ls *_R1*.gz`
+
+do
+
+ BASE=$(basename $i | sed 's/_R1_001.fastq.gz*//g')
+ echo "BASE $BASE"
+ zcat $i | head -n1 | cut -f 1 -d ' ' > $BASE.header
+
+done
+```
+
+**After installing `picard` and `gatk` from Anaconda, follow the codes below:**
+
+```
+module load anaconda3
+source activate picard gatk
+
+for f in `ls /nics/c/home/nsoltan1/nsoltan1/bam_files/*.bam`
+do
+
+ e=$( basename $f | cut -d '.' -f 1)
+ l=$(head -n1 /lustre/haven/proj/UTK0091/snp/headers/${e}.header | cut -f 1 -d ' ')
+ echo "f $f"
+ echo "e $e"
+
+  picard AddOrReplaceReadGroups \
+  I=$f \
+  O=$f.fix \
+  SO=coordinate \
+  RGSM=$e \
+  RGLB=$e \
+  RGPL=illumina \
+  RGPU=$l &
+
+done
+
+wait
+```
+
+## 2. Mark duplicates and create index
+
+You can also split each cultivar on individual run rather than having all the sample in one job run.
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/1_fixed_bam/*.bam`
+do
+
+  BASE=$(basename $f | cut -d '.' -f 1)
+  echo "Sample $BASE"
+
+  picard MarkDuplicates \
+  I=$f \
+  O=${BASE}_DupMark.bam \
+  CREATE_INDEX=true \
+  VALIDATION_STRINGENCY=SILENT \
+  M=${BASE}_DupMark.output &
+  sleep 4
+
+done
+
+wait
+```
+
+**Create an index `.fai` and a dictionary `.dict` for the quinoa reference genome**
+```
+module load samtools
+samtools index GCF_001683475.1_ASM168347v1_genomic.fna
+```
+In case, reference genome indexing was not successful use `IGV` to create an index.
+
+```
+picard CreateSequenceDictionary R=GCF_001683475.1_ASM168347v1_genomic.fna \
+                                O=GCF_001683475.1_ASM168347v1_genomic.dict
+```
+## 3. Split'N'Trim with default option of reassign mapping quality
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/2_marked_duplicates/*.bam`
+do
+
+  BASE=$(basename $f | sed 's/_DupMark.bam*//g' )
+  echo "Sample $f"
+  echo "Sample $BASE"
+
+  gatk SplitNCigarReads \
+  -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
+  -I $f \
+  -O ${BASE}_SpN.bam &
+
+done
+
+wait
+```
+## 4. Base Quality Recalibration
+
+* **BaseRecalibrator**
+
+```
