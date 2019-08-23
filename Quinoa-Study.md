@@ -1,1 +1,1 @@
-Welcome to the Quinoa-RNASeq---Variant-Calling wiki!
+[[Variant Calls on RNASeq]]
