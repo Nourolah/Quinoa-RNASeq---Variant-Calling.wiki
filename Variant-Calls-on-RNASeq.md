@@ -143,7 +143,7 @@ do
   gatk ApplyBQSR \
   -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
   -I $f \
-  --bqsr-recal-file /lustre/haven/proj/UTK0091/snp/analysis/${BASE}.recal_data.table \
+  -bqsr ${BASE}.recal_data.table \
   -O ${BASE}.calib.bam &
 
 done
@@ -160,7 +160,7 @@ do
   echo "Sample $BASE"
 
   gatk AnalyzeCovariates \
-  -bqsr /lustre/haven/proj/UTK0091/snp/analysis/${BASE}.recal_data.table \
+  -bqsr ${BASE}.recal_data.table \
   -plots ${BASE}.AnalyzeCovariates.pdf &
 
 done
