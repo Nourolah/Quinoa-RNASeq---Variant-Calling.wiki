@@ -1,6 +1,6 @@
 ## 1. Add read groups and sort 
 
-**First, it's needed to get the header of each RNASeq raw reads.**
+First, it's needed to get the header of each RNASeq raw reads.
 
 ```
 for i in `ls *_R1*.gz`
@@ -98,6 +98,19 @@ wait
 ```
 ## 4. Base Quality Recalibration (Base Recalibration, Apply Recalibration, Analyze Covariates)
 
+**Before doing this step, you should have a `.bed` file and an index (`.fai`) for the reference genome.**
+
+  * To convert `gff` file to sorted `bed` format by `bedops` software:
+```
+source activate bedops
+convert2bed -i gff <GCF_001683475.1_ASM168347v1_genomic.gff> quinoa.bed
+```
+  * To created an index:
+```
+gatk IndexFeatureFile -F quinoa.bed
+```
+Now, let's run the code below to perform base recalibration and its downstream analyses.
+
 ```
 ######## Base Recalibration ########
 
@@ -154,4 +167,72 @@ done
 
 wait
 
+```
+
+## 5. Haplotype Calling
+
+SNP/Indels are called based on local re-assembly of haplotypes.
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/4_base_recalibrated/*.bam`
+do
+
+ BASE=$(basename $f | sed 's/.calib.bam*//g')
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+  gatk HaplotypeCaller \
+  -I $f \
+  -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
+  -ERC GVCF \
+  -O ${BASE}_snp.g.vcf &
+
+done
+
+wait
+```
+
+## 6. Filter Variants
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.vcf`
+do
+
+ BASE=$(basename $f | cut -d '_' -f 1)
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+  gatk VariantFiltration \
+  -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
+  -V $f \
+  -window 35 \
+  -cluster 3 \
+  --filter-expression "FS > 35.0" \
+  --filter-name "quinoa_FS" \
+  -O ${BASE}.VariantFiltered.vcf &
+
+done
+
+wait
+```
+
+## 7. Variants Evaluation
+
+```
+
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/6_filtered_variant/*.vcf`
+do
+
+ BASE=$(basename $f | cut -d '.' -f 1)
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+  gatk VariantEval \
+  -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
+  -eval $f \
+  -O ${BASE}.eval.output &
+
+done
+
+wait
 ```
