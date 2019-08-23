@@ -149,9 +149,10 @@ do
 done
 
 wait
+```
+* Before analyze the covariates, the code below should be run that gives a `csv` file required for plotting the variations:
 
-######## Analyze Covariates ########
-
+```
 for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/3_splitN/*.bam`
 do
 
@@ -161,12 +162,39 @@ do
 
   gatk AnalyzeCovariates \
   -bqsr ${BASE}.recal_data.table \
-  -plots ${BASE}.AnalyzeCovariates.pdf &
+  -csv ${BASE}.report.csv &
 
 done
 
 wait
+```
 
+* Then, get the the [BQSR.R](https://raw.githubusercontent.com/broadgsa/gatk/6ba57d05eb20101517d8888f999d6d1f564d2aeb/public/gatk-tools-public/src/main/resources/org/broadinstitute/gatk/utils/recalibration/BQSR.R) code and save it in the current path.
+* Install missing `R` packages if needed
+```
+module load R
+R
+install.packages("name of the package")
+```
+
+* To get the plots for covariates run code below:
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/3_splitN/*.bam`
+do
+
+  BASE=$(basename $f | sed 's/_SpN.bam*//g' )
+  echo "Sample $f"
+  echo "Sample $BASE"
+
+  Rscript BQSR.R \
+  ${BASE}.report.csv \
+  ${BASE}.recal_data.table \
+  ${BASE}.plot.pdf &
+
+done
+
+wait
 ```
 
 ## 5. Haplotype Calling
