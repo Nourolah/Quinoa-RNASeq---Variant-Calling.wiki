@@ -187,7 +187,7 @@ do
   echo "Sample $f"
   echo "Sample $BASE"
 
-  Rscript BQSR.R \
+  Rscript /lustre/haven/proj/UTK0091/snp/analysis/4_base_recalibrated/BQSR.R \
   ${BASE}.report.csv \
   ${BASE}.recal_data.table \
   ${BASE}.plot.pdf &
