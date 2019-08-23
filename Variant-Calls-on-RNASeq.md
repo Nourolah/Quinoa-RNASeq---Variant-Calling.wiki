@@ -172,7 +172,7 @@ wait
 * Then, get the the [BQSR.R](https://raw.githubusercontent.com/broadgsa/gatk/6ba57d05eb20101517d8888f999d6d1f564d2aeb/public/gatk-tools-public/src/main/resources/org/broadinstitute/gatk/utils/recalibration/BQSR.R) code and save it in the current path.
 * Install missing `R` packages if needed
 ```
-module load R
+module load r
 R
 install.packages("name of the package")
 ```
