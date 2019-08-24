@@ -320,7 +320,7 @@ do
  echo "Sample $BASE"
 
   snpEff \
-  -c /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.config
+  -c /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.config \
   -csvStats ${BASE}.snpeff.csv \
   -s ${BASE}.snpeff.html \
   cq1.0 \
