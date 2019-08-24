@@ -220,14 +220,38 @@ done
 wait
 ```
 
-## 6. Filter Variants
+## 6. Genotype GVCFs
+
+Perform joint genotyping on one or more samples pre-called with HaplotypeCaller.
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.bam`
+do
+
+ BASE=$(basename $f | sed 's/_snp.g.vcf*//g')
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+  gatk GenotypeGVCFs \
+  -V $f \
+  -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
+  -G StandardAnnotation \
+  -new-qual \
+  -O ${BASE}.g.vcf &
+
+done
+
+wait
+```
+
+## 7. Filter Variants
 To reduce strand bias, a FisherStrand (FS) of less than 35 is defined, which uses Fisher's Exact Test to determine bias between forward and reverse strands for the reference/alternative allele. The higher the FS, the greater the bias.
 
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/6_genotype/*.vcf`
 do
 
- BASE=$(basename $f | cut -d '_' -f 1)
+ BASE=$(basename $f | cut -d '.' -f 1)
  echo "Sample $f"
  echo "Sample $BASE"
 
@@ -236,8 +260,8 @@ do
   -V $f \
   -window 35 \
   -cluster 3 \
-  --filter-expression "FS > 35.0" \
-  --filter-name "quinoa_FS" \
+  -filter "FS > 30.0 && QD < 2.0" \
+  --filter-name "FS_QD" \
   -O ${BASE}.VariantFiltered.vcf &
 
 done
@@ -245,11 +269,10 @@ done
 wait
 ```
 
-## 7. Variants Evaluation
+## 8. Variants Evaluation (GATK)
 
 ```
-
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/6_filtered_variant/*.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
@@ -259,7 +282,32 @@ do
   gatk VariantEval \
   -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
   -eval $f \
-  -O ${BASE}.eval.output &
+  -O ${BASE}.evalGatk.tsv &
+
+done
+
+wait
+```
+
+## 9. Functional Evaluation of Variants (snpEff) - preferred
+
+* After `source activate snpEff`, quinoa reference genome and its annotation should manually installed into the database of the software by following [snpEff documentation](http://snpeff.sourceforge.net/SnpEff_manual.html#buildAddConfig).
+* After building the quinoa reference genome, the name `cq1.0` should be used as the reference genome in `snpEff`
+* Use code below to generate a `text`, `csv`, and `html` file, which describes the SNP/Indel ratio and many more stats.
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.vcf`
+do
+
+ BASE=$(basename $f | cut -d '.' -f 1)
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+  snpEff \
+  -c /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.config
+  -csvStats ${BASE}.snpeff.csv \
+  -s ${BASE}.snpeff.html \
+  cq1.0 \
+  $f &
 
 done
 
