@@ -260,9 +260,26 @@ do
   -V $f \
   -window 35 \
   -cluster 3 \
-  -filter "FS > 30.0 && QD < 2.0" \
-  --filter-name "FS_QD" \
+  -filter "FS > 30.0" \
+  --filter-name "FS" \
   -O ${BASE}.VariantFiltered.vcf &
+
+done
+
+wait
+```
+
+* After filtering, records will receive a `PASS` in the **INFO** section. So, those records that has been hard-filtered should be extracted for evaluation purpose.
+
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.vcf`
+do
+
+ BASE=$(basename $f | cut -d '.' -f 1)
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+ grep PASS ${BASE} > $BASE.Variant.passed.vcf &
 
 done
 
