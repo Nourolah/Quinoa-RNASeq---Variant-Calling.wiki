@@ -221,6 +221,7 @@ wait
 ```
 
 ## 6. Filter Variants
+To reduce strand bias, a FisherStrand (FS) of less than 35 is defined, which uses Fisher's Exact Test to determine bias between forward and reverse strands for the reference/alternative allele. The higher the FS, the greater the bias.
 
 ```
 for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.vcf`
