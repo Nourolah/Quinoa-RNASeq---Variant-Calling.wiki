@@ -289,7 +289,7 @@ wait
 ## 8. Variants Evaluation (GATK)
 
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.passed.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
@@ -312,7 +312,7 @@ wait
 * After building the quinoa reference genome, the name `cq1.0` should be used as the reference genome in `snpEff`
 * Use code below to generate a `text`, `csv`, and `html` file, which describes the SNP/Indel ratio and many more stats.
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.passed.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
