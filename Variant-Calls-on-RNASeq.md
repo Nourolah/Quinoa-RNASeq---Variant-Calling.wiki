@@ -289,7 +289,7 @@ wait
 ## 8. Variants Evaluation (GATK)
 
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.passed.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.VariantFiltered.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
@@ -329,4 +329,10 @@ do
 done
 
 wait
+```
+
+* To check the combination of all the records, use `multiqc` in the results path, which gives an `html` file.
+```
+source activate multiqc
+multiqc .
 ```
