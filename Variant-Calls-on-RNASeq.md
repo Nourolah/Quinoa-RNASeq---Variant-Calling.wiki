@@ -225,7 +225,7 @@ wait
 Perform joint genotyping on one or more samples pre-called with HaplotypeCaller.
 
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.bam`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.vcf`
 do
 
  BASE=$(basename $f | sed 's/_snp.g.vcf*//g')
