@@ -309,7 +309,8 @@ wait
 ## 9. Functional Evaluation of Variants (snpEff) - preferred
 
 * After `source activate snpEff`, quinoa reference genome and its annotation should manually installed into the database of the software by following [snpEff documentation](http://snpeff.sourceforge.net/SnpEff_manual.html#buildAddConfig).
-* After building the quinoa reference genome, the name `cq1.0` should be used as the reference genome in `snpEff`
+* After building the quinoa reference genome, the name `cq1.0` should be used as the reference genome in `snpEff`.
+* In order to limit the access of `snpEff.jar` to lower RAMs to allow a 36-sample to run with a for-loop code on a node with `128G` RAM, only `3G` RAM per sample should be considered; otherwise the error `GC limit exceeded` would be received and the job will be killed.
 * Use code below to generate a `text`, `csv`, and `html` file, which describes the SNP/Indel ratio and many more stats.
 ```
 for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.passed.vcf`
@@ -319,12 +320,12 @@ do
  echo "Sample $f"
  echo "Sample $BASE"
 
-  snpEff \
+  java -Xmx3g -jar ~/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.jar \
   -c /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.config \
   -csvStats ${BASE}.snpeff.csv \
-  -s ${BASE}.snpeff.html \
+  -htmlStats ${BASE}.snpeff.html \
   cq1.0 \
-  $f &
+  $f > ${BASE}.snpeff.vcf &
 
 done
 
