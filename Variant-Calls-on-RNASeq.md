@@ -279,7 +279,7 @@ do
  echo "Sample $f"
  echo "Sample $BASE"
 
- grep PASS ${BASE} > $BASE.Variant.passed.vcf &
+ grep PASS $f > $BASE.Variant.passed.vcf &
 
 done
 
