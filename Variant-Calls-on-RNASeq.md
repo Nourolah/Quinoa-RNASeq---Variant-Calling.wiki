@@ -222,7 +222,7 @@ wait
 
 ## 6. Genotype GVCFs
 
-Perform joint genotyping on one or more samples pre-called with HaplotypeCaller.
+Perform joint genotyping on one or more samples pre-called with HaplotypeCaller. After this step, a column called `FILTER` will be added to the final `vcf` file with either `PASS` or `SnpCluster` as its characters.
 
 ```
 for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/5_haplotype_variant/*.vcf`
@@ -245,7 +245,8 @@ wait
 ```
 
 ## 7. Filter Variants
-To reduce strand bias, a FisherStrand (FS) of less than 35 is defined, which uses Fisher's Exact Test to determine bias between forward and reverse strands for the reference/alternative allele. The higher the FS, the greater the bias.
+* To reduce strand bias, a FisherStrand (FS) of less than 30 is defined, which uses Fisher's Exact Test to determine bias between forward and reverse strands for the reference/alternative allele. The higher the FS, the greater the bias. 
+* Also, another value called Quality Depth `(QD)` is considered in the filtering (QD < 2.0), which the records will depth of coverage less than 2 will be filtered.
 
 ```
 for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/6_genotype/*.vcf`
@@ -262,6 +263,8 @@ do
   -cluster 3 \
   -filter "FS > 30.0" \
   --filter-name "FS" \
+  -filter "QD < 2.0" \
+  --filter-name "QD" \
   -O ${BASE}.VariantFiltered.vcf &
 
 done
@@ -269,9 +272,20 @@ done
 wait
 ```
 
-* After filtering, records will receive a `PASS` in the **INFO** section. So, those records that has been hard-filtered should be extracted for evaluation purpose.
+* After filtering, the `FILTER` column will have characters below: 
+   1. ONLY `PASS`
+   2. ONLY `SnpCluster`
+   3. ONLY `FS`
+   4. ONLY `QD`
+   5. `FS;SnpCluster` or `QD;SnpCluster` (very few)
 
+So, those records that has been hard-filtered and are marked as `PASS` and `SnpCluster` should be extracted for evaluation purpose. Therefore, using the code below from `SnpSnif` software (download from anaconda) can do that.
+
+* In order to limit the access of `snpEff.jar` to lower RAMs to allow a 36-sample to run with a for-loop code on a node 
+with `128G` RAM, only `3G` RAM per sample should be considered; otherwise the error `GC limit exceeded` would be received and the job will be killed.
 ```
+source activate snpsift
+
 for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.vcf`
 do
 
@@ -279,7 +293,9 @@ do
  echo "Sample $f"
  echo "Sample $BASE"
 
- grep PASS $f > $BASE.Variant.passed.vcf &
+ java -Xmx3g -jar /nics/c/home/nsoltan1/.conda/envs/snpsift/share/snpsift-4.3.1t-1/SnpSift.jar \
+ filter "(FILTER = 'PASS')|(FILTER = 'SnpCluster')" \
+ ${BASE}.VariantFiltered.vcf > ${BASE}.VariantFiltered.final.vcf &
 
 done
 
@@ -289,7 +305,7 @@ wait
 ## 8. Variants Evaluation (GATK)
 
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.VariantFiltered.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.VariantFiltered.final.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
@@ -299,7 +315,7 @@ do
   gatk VariantEval \
   -R /nics/c/home/nsoltan1/UTK0091/snp/analysis/1_fixed_bam/GCF_001683475.1_ASM168347v1_genomic.fna \
   -eval $f \
-  -O ${BASE}.evalGatk.tsv &
+  -O ${BASE}.evalGatk.csv &
 
 done
 
@@ -310,17 +326,16 @@ wait
 
 * After `source activate snpEff`, quinoa reference genome and its annotation should manually installed into the database of the software by following [snpEff documentation](http://snpeff.sourceforge.net/SnpEff_manual.html#buildAddConfig).
 * After building the quinoa reference genome, the name `cq1.0` should be used as the reference genome in `snpEff`.
-* In order to limit the access of `snpEff.jar` to lower RAMs to allow a 36-sample to run with a for-loop code on a node with `128G` RAM, only `3G` RAM per sample should be considered; otherwise the error `GC limit exceeded` would be received and the job will be killed.
 * Use code below to generate a `text`, `csv`, and `html` file, which describes the SNP/Indel ratio and many more stats.
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.passed.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.final.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
  echo "Sample $f"
  echo "Sample $BASE"
 
-  java -Xmx3g -jar ~/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.jar \
+  ~/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.jar \
   -c /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.config \
   -csvStats ${BASE}.snpeff.csv \
   -htmlStats ${BASE}.snpeff.html \
@@ -332,7 +347,7 @@ done
 wait
 ```
 
-* To check the combination of all the records, use `multiqc` in the results path, which gives an `html` file.
+* To check the combination of all the records of 36 samples, use `multiqc` in the results path of each program. Finally, you will receive an `html` file with all the file records.
 ```
 source activate multiqc
 multiqc .
