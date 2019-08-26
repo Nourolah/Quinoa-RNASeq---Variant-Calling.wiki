@@ -265,7 +265,7 @@ do
   --filter-name "FS" \
   -filter "QD < 2.0" \
   --filter-name "QD" \
-  -O ${BASE}.VariantFiltered.vcf &
+  -O ${BASE}.FilterTagged.vcf &
 
 done
 
@@ -295,7 +295,7 @@ do
 
  java -Xmx3g -jar /nics/c/home/nsoltan1/.conda/envs/snpsift/share/snpsift-4.3.1t-1/SnpSift.jar \
  filter "(FILTER = 'PASS')|(FILTER = 'SnpCluster')" \
- ${BASE}.VariantFiltered.vcf > ${BASE}.VariantFiltered.final.vcf &
+ ${BASE}.FilterTagged.vcf > ${BASE}.Filtered.vcf &
 
 done
 
@@ -304,8 +304,26 @@ wait
 
 ## 8. Variants Evaluation (GATK)
 
+* An index (`idx`) is needed for the filtered files.
+
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.VariantFiltered.final.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.Filtered.vcf`
+do
+
+ BASE=$(basename $f | cut -d '.' -f 1)
+ echo "Sample $f"
+ echo "Sample $BASE"
+
+ gatk IndexFeatureFile -F $f &
+
+done
+
+wait
+```
+
+Now, let's run the evaluation programs:
+```
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.Filtered.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
@@ -328,14 +346,14 @@ wait
 * After building the quinoa reference genome, the name `cq1.0` should be used as the reference genome in `snpEff`.
 * Use code below to generate a `text`, `csv`, and `html` file, which describes the SNP/Indel ratio and many more stats.
 ```
-for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.final.vcf`
+for f in `ls /lustre/haven/proj/UTK0091/snp/analysis/7_filtered_variant/*.Filtered.vcf`
 do
 
  BASE=$(basename $f | cut -d '.' -f 1)
  echo "Sample $f"
  echo "Sample $BASE"
 
-  ~/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.jar \
+  java -Xmx3g -jar /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.jar \
   -c /nics/c/home/nsoltan1/.conda/envs/snpeff/share/snpeff-4.3.1t-2/snpEff.config \
   -csvStats ${BASE}.snpeff.csv \
   -htmlStats ${BASE}.snpeff.html \
